@@ -177,13 +177,35 @@ return {
       automatic_installation = true,
     }
 
+    local prettier_types = { 'html', 'json', 'yaml', 'markdown', 'javascript', 'javascriptreact', 'typescript', 'typescriptreact' }
+    local function oxfmt_root(bufnr)
+      return vim.fs.root(bufnr, '.oxfmtrc.json')
+    end
+
     local sources = {
       diagnostics.checkmake,
       formatting.clang_format.with {
         filetypes = { 'c', 'cpp', 'objc', 'objcpp' },
       },
       formatting.prettier.with {
-        filetypes = { 'html', 'json', 'yaml', 'markdown', 'javascript', 'javascriptreact', 'typescript', 'typescriptreact' },
+        filetypes = prettier_types,
+        runtime_condition = function(params) return not oxfmt_root(params.bufnr) end,
+      },
+      {
+        name = 'oxfmt',
+        method = null_ls.methods.FORMATTING,
+        filetypes = vim.list_extend(vim.list_slice(prettier_types), { 'css', 'jsonc', 'toml', 'graphql' }),
+        generator = require('null-ls.helpers').formatter_factory {
+          command = 'oxfmt',
+          dynamic_command = function(params, done)
+            local root = oxfmt_root(params.bufnr)
+            done(root and (root .. '/node_modules/.bin/oxfmt'))
+          end,
+          cwd = function(params) return oxfmt_root(params.bufnr) end,
+          runtime_condition = function(params) return oxfmt_root(params.bufnr) ~= nil end,
+          args = { '--stdin-filepath', '$FILENAME' },
+          to_stdin = true,
+        },
       },
       formatting.stylua,
       formatting.shfmt.with { args = { '-i', '4' } },
@@ -227,7 +249,9 @@ return {
                 return
               end
 
-              fix_eslint(bufnr)
+              if not vim.fs.root(bufnr, '.oxlintrc.json') then
+                fix_eslint(bufnr)
+              end
               vim.lsp.buf.format {
                 async = false,
                 filter = function(format_client)
