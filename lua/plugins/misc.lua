@@ -50,6 +50,11 @@ return {
     'MeanderingProgrammer/render-markdown.nvim',
     ft = 'markdown',
     dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-tree/nvim-web-devicons' },
-    opts = {},
+    opts = function()
+      return {
+        pipe_table = { border_virtual = true, cell = 'trimmed' },
+        custom_handlers = { markdown = require 'core.markdown_tables' },
+      }
+    end,
   },
 }

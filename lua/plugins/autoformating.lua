@@ -177,7 +177,7 @@ return {
       automatic_installation = true,
     }
 
-    local prettier_types = { 'html', 'json', 'yaml', 'markdown', 'javascript', 'javascriptreact', 'typescript', 'typescriptreact' }
+    local prettier_types = { 'html', 'json', 'yaml', 'javascript', 'javascriptreact', 'typescript', 'typescriptreact' }
     local function oxfmt_root(bufnr)
       return vim.fs.root(bufnr, '.oxfmtrc.json')
     end
@@ -186,6 +186,13 @@ return {
       diagnostics.checkmake,
       formatting.clang_format.with {
         filetypes = { 'c', 'cpp', 'objc', 'objcpp' },
+      },
+      formatting.prettier.with {
+        filetypes = { 'markdown' },
+        extra_args = function()
+          local win = vim.fn.getwininfo(vim.api.nvim_get_current_win())[1]
+          return { '--prose-wrap', 'always', '--print-width', tostring(math.max(1, win.width - win.textoff)) }
+        end,
       },
       formatting.prettier.with {
         filetypes = prettier_types,
